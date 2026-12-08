@@ -317,11 +317,110 @@
             padding: 12px 16px; border-radius: 12px; font-size: 13px; font-weight: 700;
             text-align: center; margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 8px;
         }
-        /* New PIN DOTS Styles */
+                /* New PIN DOTS Styles */
         .pin-dots { display: flex; justify-content: center; gap: 16px; margin: 10px 0 20px; }
         .pin-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--muted); transition: 0.15s; }
         .pin-dot.filled { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 14px var(--cyan); }
         .notif-dot { position: absolute; top: 10px; right: 11px; width: 8px; height: 8px; border-radius: 50%; background: var(--neg); }
+
+        /* ---------- Slide to Pay (PIN Modal) ---------- */
+        .slide-pay {
+            --sp-h: 54px;
+            --sp-pad: 4px;
+            position: relative;
+            width: 100%;
+            max-width: 340px;
+            height: calc(var(--sp-h) + var(--sp-pad) * 2);
+            margin: 14px auto 4px;
+            border-radius: 40px;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            background: var(--hero-a);
+            border: 1px solid rgba(34, 211, 238, 0.38);
+            box-shadow: 0 0 14px rgba(34, 211, 238, 0.14) inset;
+            touch-action: none;
+            transition: opacity 0.2s, border-color 0.2s;
+        }
+        .slide-pay.is-disabled {
+            opacity: 0.48;
+            border-color: var(--line);
+        }
+        .slide-pay .sp-fill {
+            position: absolute;
+            inset: 0;
+            width: 0;
+            background: linear-gradient(90deg, var(--blue), var(--cyan));
+            opacity: 0.85;
+            pointer-events: none;
+        }
+        .slide-pay .sp-label {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            font-family: Sora, Figtree, system-ui, sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            padding-left: var(--sp-h);
+            padding-right: 12px;
+            pointer-events: none;
+            color: #9fdcff;
+            background: linear-gradient(90deg, #9fdcff 40%, #ffffff 50%, #9fdcff 60%);
+            background-size: 200% 100%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: spShine 2.4s linear infinite;
+        }
+        .slide-pay.is-disabled .sp-label {
+            animation: none;
+            -webkit-text-fill-color: var(--muted);
+        }
+        @keyframes spShine {
+            from { background-position: 200% 0; }
+            to { background-position: -200% 0; }
+        }
+        .slide-pay .sp-handle {
+            position: absolute;
+            top: var(--sp-pad);
+            left: var(--sp-pad);
+            width: var(--sp-h);
+            height: var(--sp-h);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #E8F4FF, var(--cyan));
+            color: #04142A;
+            font-size: 22px;
+            font-weight: 700;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+            cursor: grab;
+            touch-action: none;
+            will-change: transform;
+        }
+        .slide-pay.is-disabled .sp-handle {
+            cursor: not-allowed;
+            background: var(--tile);
+            color: var(--muted);
+            box-shadow: none;
+        }
+        .slide-pay.done .sp-handle {
+            background: var(--pos);
+            color: #ffffff;
+        }
+        .slide-pay.done .sp-fill {
+            background: var(--pos);
+        }
+        .slide-pay.done .sp-label {
+            animation: none;
+            -webkit-text-fill-color: #ffffff;
+            padding-left: 0;
+        }
     </style>
 </head>
 <body>
@@ -729,7 +828,7 @@
         </div>
     </div>
 
-    <!-- PAYMENT PIN CONFIRMATION (WITH NEW PAY BUTTON) -->
+    <!-- PAYMENT PIN CONFIRMATION (WITH SLIDE TO PAY) -->
     <div id="pinConfirmModal" class="modal hidden" style="z-index: 300;">
         <div class="modal-content" style="text-align: center;">
             <button class="modal-close" onclick="closeModal('pinConfirmModal')">✕</button>
@@ -745,10 +844,17 @@
                 <button class="num-key" onclick="numpadPin(1, 'scan-pay-pin')">1</button><button class="num-key" onclick="numpadPin(2, 'scan-pay-pin')">2</button><button class="num-key" onclick="numpadPin(3, 'scan-pay-pin')">3</button>
                 <button class="num-key" onclick="numpadPin(4, 'scan-pay-pin')">4</button><button class="num-key" onclick="numpadPin(5, 'scan-pay-pin')">5</button><button class="num-key" onclick="numpadPin(6, 'scan-pay-pin')">6</button>
                 <button class="num-key" onclick="numpadPin(7, 'scan-pay-pin')">7</button><button class="num-key" onclick="numpadPin(8, 'scan-pay-pin')">8</button><button class="num-key" onclick="numpadPin(9, 'scan-pay-pin')">9</button>
-                <button class="num-key" style="background: var(--pos); color: #fff; border: none; font-size: 16px; font-weight: 700;" onclick="executeScanPay()">Pay</button><button class="num-key" onclick="numpadPin(0, 'scan-pay-pin')">0</button><button class="num-key" onclick="numpadPin('back', 'scan-pay-pin')">⌫</button>
+                <button class="num-key" style="background: transparent; border: none;" disabled></button><button class="num-key" onclick="numpadPin(0, 'scan-pay-pin')">0</button><button class="num-key" onclick="numpadPin('back', 'scan-pay-pin')">⌫</button>
+            </div>
+
+            <div class="slide-pay is-disabled" id="slidePay" aria-disabled="true">
+                <div class="sp-fill"></div>
+                <div class="sp-label" id="spLabel">Enter 4-digit PIN · K <span id="spAmt">0.00</span></div>
+                <div class="sp-handle" id="spHandle" role="slider" aria-label="Slide to pay">➜</div>
             </div>
         </div>
     </div>
+
 
     <!-- LOADING & SUCCESS SCREENS -->
     <div id="loading-screen" class="fullscreen-overlay hidden" style="z-index: 10600;">
@@ -882,9 +988,14 @@
         const ICON_IN  = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7L7 17"/><path d="M16 17H7V8"/></svg>';
         const ICON_OUT = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>';
 
-        function openModal(id) { $(id).classList.remove('hidden'); }
-        function closeModal(id) { $(id).classList.add('hidden'); }
-        
+                function openModal(id) { $(id).classList.remove('hidden'); }
+        function closeModal(id) {
+            $(id).classList.add('hidden');
+            if (id === 'pinConfirmModal' && typeof resetSlideToPay === 'function') {
+                resetSlideToPay();
+            }
+        }
+
         let isIntentionalNav = false;
 
         function logout() {
@@ -921,6 +1032,7 @@
                 renderPinDots('reg-pin-dots', len);
             } else if (targetId === 'scan-pay-pin') {
                 renderPinDots('pay-pin-dots', len);
+                if (typeof updateSlidePayState === 'function') updateSlidePayState();
             } else if (targetId === 'old-pin') {
                 renderPinDots('old-pin-dots', len);
                 if (len === 4) setTimeout(proceedToNewPin, 200);
@@ -1447,7 +1559,7 @@
             $('scan-amount-display').innerText = currentScanAmount;
         }
         
-        function proceedToPin() {
+                function proceedToPin() {
             const numericAmt = parseFloat(currentScanAmount);
             if (!Number.isFinite(numericAmt) || numericAmt < 1) {
                 return alert("Please enter a valid amount (Minimum K 1.00).");
@@ -1456,15 +1568,20 @@
             renderPinDots('pay-pin-dots', 0);
             $('pin-confirm-amt').innerText = fmt(numericAmt);$('pin-confirm-upi').innerText = currentScanReceiver; 
             openModal('pinConfirmModal');
+            if (typeof resetSlideToPay === 'function') resetSlideToPay();
         }
 
         async function executeScanPay() {
             if (isPayingMutex) return; 
             const pin = $('scan-pay-pin').value;
-            if (pin.length !== 4) return alert("Tap your 4-digit PIN.");
+            if (pin.length !== 4) {
+                if (typeof resetSlideToPay === 'function') resetSlideToPay();
+                return alert("Tap your 4-digit PIN.");
+            }
             
             const finalAmount = Math.round(parseFloat(currentScanAmount) * 100) / 100;
             if (!Number.isFinite(finalAmount) || finalAmount < 1) {
+                if (typeof resetSlideToPay === 'function') resetSlideToPay();
                 return alert("Invalid payment amount.");
             }
 
@@ -1495,6 +1612,7 @@
                         $('receipt-receiver').innerText = escapeHTML(currentScanReceiver);$('receipt-sender').innerText = escapeHTML(currentUser);
                         $('receipt-time').innerText = new Date().toLocaleString();$('success-screen').classList.remove('hidden');
                     } else {
+                        if (typeof resetSlideToPay === 'function') resetSlideToPay();
                         const errorMsg = data.error || "Unknown error";
                         if (errorMsg.toLowerCase().includes("frozen")) {
                             alert("SECURITY ALERT: Account frozen for investigation.");
@@ -1506,11 +1624,139 @@
             } catch (e) {
                 isPayingMutex = false;
                 $('loading-screen').classList.add('hidden');
+                if (typeof resetSlideToPay === 'function') resetSlideToPay();
                 alert("Network error processing payment.");
             }
         }
 
         function closeSuccess() { $('success-screen').classList.add('hidden'); updateBalance(); loadHistory(); }
+
+        /* ---- SLIDE TO PAY CONTROLLER (PIN MODAL) ---- */
+        let resetSlideToPay = function() {};
+        let slideConfirmTimer = null;
+
+        function updateSlidePayState() {
+            const root = $('slidePay');
+            const label = $('spLabel');
+            if (!root || !label) return;
+            const amtStr = fmt(parseFloat(currentScanAmount) || 0);
+            const pinReady = $('scan-pay-pin') && $('scan-pay-pin').value.length === 4;
+
+            if (pinReady) {
+                root.classList.remove('is-disabled');
+                root.setAttribute('aria-disabled', 'false');
+                if (!root.classList.contains('done')) {
+                    label.innerHTML = 'Slide to pay K <span id="spAmt">' + amtStr + '</span>';
+                }
+            } else {
+                root.classList.add('is-disabled');
+                root.setAttribute('aria-disabled', 'true');
+                if (root.classList.contains('done')) {
+                    resetSlideToPay();
+                } else {
+                    label.innerHTML = 'Enter 4-digit PIN · K <span id="spAmt">' + amtStr + '</span>';
+                }
+            }
+        }
+
+        function initSlideToPay(root, onConfirm) {
+            if (!root) return function() {};
+            const handle = root.querySelector('.sp-handle');
+            const fill   = root.querySelector('.sp-fill');
+            const label  = root.querySelector('.sp-label');
+            const pad = 4;
+            let startX = 0, x = 0, dragging = false, max = 0, locked = false;
+
+            const measure = () => {
+                max = Math.max(0, root.clientWidth - handle.offsetWidth - pad * 2);
+            };
+            const render = (v, smooth) => {
+                handle.style.transition = fill.style.transition = smooth ? 'transform .25s ease, width .25s ease' : 'none';
+                handle.style.transform = `translateX(${v}px)`;
+                fill.style.width = v > 0 ? (v + handle.offsetWidth + pad) + 'px' : '0px';
+                const fadeDist = max > 0 ? max * 0.6 : 1;
+                label.style.opacity = 1 - Math.min(v / fadeDist, 1);
+            };
+
+            handle.addEventListener('pointerdown', e => {
+                if (locked || root.classList.contains('is-disabled')) return;
+                e.preventDefault();
+                measure();
+                if (max <= 0) return;
+                dragging = true;
+                startX = e.clientX - x;
+                handle.style.cursor = 'grabbing';
+                if (handle.setPointerCapture) handle.setPointerCapture(e.pointerId);
+            });
+
+            handle.addEventListener('pointermove', e => {
+                if (!dragging) return;
+                e.preventDefault();
+                x = Math.max(0, Math.min(e.clientX - startX, max));
+                render(x, false);
+            });
+
+            const end = () => {
+                if (!dragging) return;
+                dragging = false;
+                handle.style.cursor = 'grab';
+                if (max > 0 && x >= max * 0.9) {
+                    x = max;
+                    render(x, true);
+                    locked = true;
+                    root.classList.add('done');
+                    handle.textContent = '✓';
+                    label.style.opacity = 1;
+                    label.textContent = 'Processing…';
+                    if (navigator.vibrate) navigator.vibrate(30);
+                    onConfirm(reset);
+                } else {
+                    x = 0;
+                    render(0, true);
+                }
+            };
+
+            handle.addEventListener('pointerup', end);
+            handle.addEventListener('pointercancel', end);
+
+            root.addEventListener('touchmove', e => {
+                if (dragging) e.preventDefault();
+            }, { passive: false });
+
+            function reset() {
+                if (slideConfirmTimer) {
+                    clearTimeout(slideConfirmTimer);
+                    slideConfirmTimer = null;
+                }
+                locked = false;
+                dragging = false;
+                x = 0;
+                root.classList.remove('done');
+                handle.textContent = '➜';
+                handle.style.cursor = 'grab';
+                render(0, false);
+                label.style.opacity = 1;
+                updateSlidePayState();
+            }
+
+            window.addEventListener('resize', measure);
+            measure();
+            return reset;
+        }
+
+        resetSlideToPay = initSlideToPay($('slidePay'), (reset) => {
+            const pin = $('scan-pay-pin') ? $('scan-pay-pin').value : '';
+            if (pin.length !== 4) {
+                toast('Enter your 4-digit PIN first');
+                reset();
+                return;
+            }
+            slideConfirmTimer = setTimeout(() => {
+                slideConfirmTimer = null;
+                executeScanPay();
+            }, 180);
+        });
+
 
         /* ---- TWO-STAGE CAMERA APP QR SCANNER ---- */
         let html5QrCode = null;
